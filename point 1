@@ -1,5 +1,4 @@
-#%%
-# # pandas numpy matplotlib sklearn seaborn keras
+# pandas numpy matplotlib sklearn seaborn keras
 import pandas as pd
 
 customers = pd.read_csv(r"archive\olist_customers_dataset.csv")
@@ -103,4 +102,5 @@ print(order_level.isna().sum())     # count null
 assert order_level["order_id"].is_unique, "duplicated order_id"
 assert len(order_level) == len(orders), "rows changed after joins"
 assert order_level["n_items"].sum() == len(items), "items sum mismatch"
-# %%
+
+order_level.to_csv("order_level.csv")
