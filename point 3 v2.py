@@ -2,9 +2,9 @@
 # POINT 3 - FEATURE ENGINEERING AT ORDER APPROVAL
 # input : order_level_enriched.csv, geo_zip.csv
 #         archive/ items, products, sellers, payments, translation
-# output: model_table.csv        one row per approved order with items:
-#                                keys, features, targets, label timestamps
-#         feature_dictionary.csv feature name, kind, group, meaning
+# output: model_table.csv     one row per approved order with items:
+#                             keys, features, targets, label timestamps
+#         data_dictionary.csv every column: time_status, use, kind, group, meaning
 #         (no charts, so there is no 3_output/ folder)
 # ======================================================================
 # GOLDEN RULE: every feature of an order must be computable at prediction_time = order_approved_at.
@@ -148,7 +148,10 @@ def past_events_summary(queries, event_rows, key):
     return merged_result["cum_n"].fillna(0).to_numpy(), merged_result["cum_sum"].fillna(0).to_numpy()
 
 def event_table(time_column, value_column, key="seller_id", frame=None):
-    """Pick the event columns needed by past_events_summary, renamed to time / value."""
+    """Pick the event columns needed by past_events_summary, renamed to time / value.
+    If no frame is given, the events come from order_seller_pairs (the default of the original script)."""
+    if frame is None:
+        frame = order_seller_pairs
     return frame[[key, time_column, value_column]].rename(columns={time_column: "time", value_column: "value"})
 
 # one row per (order, seller): this is both the list of queries and the source of events
@@ -239,8 +242,8 @@ sum_last_30d_state = sum_now_state - sum_before_state
 population["state_late_rate_30d"] = ((sum_last_30d_state + PRIOR_WEIGHT * population["recent_late_rate_30d"].fillna(0))
                                      / (count_last_30d_state + PRIOR_WEIGHT))
 
-# ---------- 3.7 FEATURE DICTIONARY ----------
-# (name, kind, group, meaning)
+# ---------- 3.7 FEATURE LIST ----------
+# (name, kind, group, meaning): the features the model uses, computed or taken from order_level_enriched.csv
 FEATURES = [
     ("promised_days", "num", "promise", "days from approval to promised date"),
     ("shipping_window_days", "num", "promise", "days from approval to seller shipping deadline"),
@@ -285,24 +288,65 @@ FEATURES = [
 ]
 feature_dictionary_table = pd.DataFrame(FEATURES, columns=["feature", "kind", "group", "meaning"])
 assert feature_dictionary_table["feature"].is_unique
-# LEAKAGE CHECK: none of the columns that are known only after delivery may be a feature
-FORBIDDEN = {"is_late", "delay_days", "review_score", "delivery_days", "transit_days", "handling_days",
-             "order_status", "order_delivered_carrier_date", "order_delivered_customer_date",
-             "review_answer_timestamp", "n_reviews"}
-assert not FORBIDDEN & set(feature_dictionary_table["feature"]), "leakage: forbidden column among the features"
+
+# ---------- 3.7b DATA DICTIONARY: when each column becomes known, and whether the model uses it ----------
+# Classification of the raw columns of order_level_enriched.csv (the same sets that point 2 used to hold)
+IDENTIFIER = {"order_id", "customer_id", "customer_unique_id"}
+TARGET = {"is_late", "delay_days", "review_score"}
+POST_DELIVERY = {"order_status", "delivery_days", "transit_days", "handling_days",
+                 "order_delivered_carrier_date", "order_delivered_customer_date",
+                 "review_answer_timestamp", "n_reviews"}
+AT_APPROVAL = {"order_approved_at", "approval_hours"}
+
+def time_status_of(column_name):
+    # the moment at which the value becomes known
+    if column_name in IDENTIFIER:
+        return "identifier"
+    if column_name in TARGET:
+        return "target"
+    if column_name in POST_DELIVERY:
+        return "post_delivery"
+    if column_name in AT_APPROVAL:
+        return "at_approval"
+    return "known_at_purchase"   # default: everything else is known when the order is placed
+
+# one row per raw column of order_level_enriched.csv
+raw_dictionary = pd.DataFrame({"name": orders_table.columns})
+raw_dictionary["time_status"] = raw_dictionary["name"].map(time_status_of)
+raw_dictionary = raw_dictionary.merge(feature_dictionary_table.rename(columns={"feature": "name"}),
+                                      on="name", how="left")   # adds kind, group, meaning where they exist
+feature_names = set(feature_dictionary_table["feature"])
+raw_dictionary["use"] = np.where(raw_dictionary["name"].isin(feature_names), "feature", "not_used")
+
+# one row per feature computed in this script (not present in order_level_enriched.csv)
+# they are all computed at prediction_time, so their time_status is at_approval
+computed_dictionary = (feature_dictionary_table[~feature_dictionary_table["feature"].isin(orders_table.columns)]
+                       .rename(columns={"feature": "name"})
+                       .assign(time_status="at_approval", use="feature"))
+
+data_dictionary = pd.concat([raw_dictionary, computed_dictionary], ignore_index=True)
+assert data_dictionary["name"].is_unique
+
+# LEAKAGE CHECK, driven by the dictionary: every feature must be known at purchase or at approval
+used_features = data_dictionary[data_dictionary["use"] == "feature"]
+leaking = used_features[~used_features["time_status"].isin(["known_at_purchase", "at_approval"])]
+assert leaking.empty, f"leakage: features known only later: {leaking['name'].tolist()}"
+
+data_dictionary.to_csv("data_dictionary.csv", index=False)
+# the model features: the rows of the dictionary marked as "feature"
+model_feature_names = data_dictionary.loc[data_dictionary["use"] == "feature", "name"].tolist()
 
 # ---------- 3.8 EXPORT ----------
 # handling_days / transit_days are exported ONLY for the leakage demonstration of point 5
 COLUMNS_TO_KEEP = ["order_id", "order_approved_at", "y_late", "y_low", "late_known_at", "low_known_at",
                    "order_status", "region", "handling_days", "transit_days"]
-model_table = (population[COLUMNS_TO_KEEP + feature_dictionary_table["feature"].tolist()]
+model_table = (population[COLUMNS_TO_KEEP + model_feature_names]
                .sort_values(["order_approved_at", "order_id"]))
 assert model_table["order_id"].is_unique
 model_table.to_csv("model_table.csv", index=False)
-feature_dictionary_table.to_csv("feature_dictionary.csv", index=False)
 
-print(f"saved model_table.csv: {model_table.shape} | features: {len(feature_dictionary_table)}")
+print(f"saved model_table.csv: {model_table.shape} | features: {len(model_feature_names)}")
 print(f"late: {model_table['y_late'].mean():.2%} of {model_table['y_late'].notna().sum()} labelled | "
       f"low review: {model_table['y_low'].mean():.2%} of {model_table['y_low'].notna().sum()} labelled")
 print("missing values (top 8):")
-print(model_table[feature_dictionary_table["feature"]].isna().mean().sort_values(ascending=False).head(8).round(4).to_string())
+print(model_table[model_feature_names].isna().mean().sort_values(ascending=False).head(8).round(4).to_string())
