@@ -3,6 +3,8 @@
 # input : order_level.csv (point 1, current folder)
 #         original Olist files (archive/ folder)
 # output: charts saved in 2_output/
+#         geo_zip.csv             one coordinate per zip prefix (used by point 3)
+#         order_level_enriched.csv one row per order, all columns (used by point 3)
 # ======================================================================
 from pathlib import Path
 
@@ -347,44 +349,12 @@ axes[1].set(title="Late rate by distance", xlabel="distance (km, median of each 
 plt.tight_layout()
 save_fig("10_distance_vs_delivery.png")
 
-# ---------- 2.12 EXPORT: enriched order table + data dictionary for point 3 ----------
+# ---------- 2.12 EXPORT: enriched order table for point 3 ----------
 # region was only added to the 'delivered' copy: we add it to order_level so the file is complete
 order_level["region"] = order_level["customer_state"].map(REGION)
 
 ENRICHED_FILE = Path("order_level_enriched.csv")
 order_level.to_csv(ENRICHED_FILE, index=False)
 print(f"\nsaved {ENRICHED_FILE} | rows: {len(order_level)} | columns: {order_level.shape[1]}")
-
-# time status of each column, to know what point 3 may use as a feature:
-#   identifier        : keys and IDs, never a feature
-#   known_at_purchase : known when the order is placed (safe as a feature)
-#   at_approval       : known at the approval moment (point 3 prediction time)
-#   post_delivery     : only known after delivery or after the status changes (never a feature)
-#   target            : the outcome we predict (never a feature)
-IDENTIFIER = {"order_id", "customer_id", "customer_unique_id"}
-TARGET = {"is_late", "delay_days", "review_score"}
-POST_DELIVERY = {"order_status", "delivery_days", "transit_days", "handling_days",
-                 "order_delivered_carrier_date", "order_delivered_customer_date",
-                 "review_answer_timestamp", "n_reviews"}
-AT_APPROVAL = {"order_approved_at", "approval_hours"}
-
-def time_status(col):
-    if col in IDENTIFIER:
-        return "identifier"
-    if col in TARGET:
-        return "target"
-    if col in POST_DELIVERY:
-        return "post_delivery"
-    if col in AT_APPROVAL:
-        return "at_approval"
-    return "known_at_purchase"
-
-dictionary = pd.DataFrame({
-    "column": order_level.columns,
-    "dtype": [str(t) for t in order_level.dtypes],
-    "time_status": [time_status(c) for c in order_level.columns],
-})
-dictionary.to_csv("data_dictionary.csv", index=False)
-print(dictionary["time_status"].value_counts().to_string())
 
 print(f"\ncharts saved in: {OUT_DIR.resolve()}")
