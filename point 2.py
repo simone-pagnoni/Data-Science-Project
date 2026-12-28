@@ -73,6 +73,12 @@ geo_zip = (geolocation[in_brazil].groupby("geolocation_zip_code_prefix")
 assert geo_zip["geolocation_zip_code_prefix"].is_unique
 print("zip prefixes with a coordinate:", len(geo_zip))
 
+# Save the per-zip coordinates as their own file, so the next points can reuse them
+# without re-running the geolocation cleaning
+geo_zip_out = geo_zip.reset_index()[["geolocation_zip_code_prefix", "lat", "lng"]]
+geo_zip_out.columns = ["zip_prefix", "lat", "lng"]
+geo_zip_out.to_csv("geo_zip.csv", index=False)
+
 n_before = len(order_level)
 order_level = order_level.merge(
     geo_zip.rename(columns={"geolocation_zip_code_prefix": "customer_zip_code_prefix",
