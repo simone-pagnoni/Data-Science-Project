@@ -150,7 +150,6 @@ freight_by_state = (delivered.groupby("customer_state")
                     .agg(n_orders=("order_id", "count"), median_freight=("total_freight", "median"),
                          median_ratio=("freight_ratio", "median"))
                     .sort_values("median_freight"))
-print(freight_by_state.round(2).to_string())
 
 fig, axes = plt.subplots(1, 2, figsize=(12, 5.5))
 axes[0].hist(delivered["freight_ratio"].dropna().clip(upper=1.5), bins=40, color=BLUE)
@@ -194,18 +193,15 @@ items_cat["category"] = items_cat["product_category_name_english"].fillna("unkno
 category_stats = (items_cat.groupby("category")
                   .agg(n_items=("order_id", "count"), revenue=("price", "sum"), mean_freight=("freight_value", "mean"),
                        late_rate=("is_late", "mean"), mean_review=("review_score", "mean")))
-top_categories = category_stats.sort_values("n_items", ascending=False).head(15)
+top_categories = category_stats.sort_values("revenue", ascending=False).head(15)
 print("\n[top 15 categories by items sold]")
 print(top_categories.round(2).to_string())
 
-fig, axes = plt.subplots(1, 2, figsize=(12, 5.5), sharey=True)
-axes[0].barh(top_categories.index, top_categories["late_rate"] * 100, color=ORANGE, height=0.7)
-axes[0].axvline(delivered["is_late"].mean() * 100, color="#666666", linestyle="--", linewidth=1)
-axes[0].set(title="Late rate (dashed = all orders)", xlabel="% late")
-axes[1].barh(top_categories.index, top_categories["mean_review"], color=BLUE, height=0.7)
-axes[1].axvline(reviewed["review_score"].mean(), color="#666666", linestyle="--", linewidth=1)
-axes[1].set(title="Mean review score (dashed = all orders)", xlabel="score", xlim=(3, 5))
-axes[0].invert_yaxis()
+fig, ax = plt.subplots(figsize=(9, 5.5))
+# revenue of the 15 categories with the most items sold, in thousand BRL
+ax.barh(top_categories.index, top_categories["revenue"] / 1000, color=BLUE, height=0.7)
+ax.set(title="Revenue, top 15 categories by items sold", xlabel="thousand BRL")
+ax.invert_yaxis()
 plt.tight_layout()
 save_fig("04_product_categories.png")
 
@@ -226,10 +222,6 @@ revenue_sorted = seller_stats["revenue"].to_numpy()
 cum_revenue = np.cumsum(revenue_sorted) / revenue_sorted.sum()
 cum_sellers = np.arange(1, len(revenue_sorted) + 1) / len(revenue_sorted)
 top10_share = cum_revenue[int(0.1 * len(revenue_sorted)) - 1]
-print(f"\n[sellers] with delivered orders: {len(seller_stats)} | with >= {MIN_SELLER_ORDERS} orders: {len(seller_active)}")
-print(f"top 10% of sellers = {top10_share:.1%} of revenue")
-print(seller_active[["late_rate", "handover_late_rate", "mean_review"]].describe().round(3).to_string())
-print(seller_active[["late_rate", "handover_late_rate", "mean_review"]].corr().round(2).to_string())
 
 fig, axes = plt.subplots(1, 2, figsize=(12, 4.5))
 axes[0].plot(cum_sellers * 100, cum_revenue * 100, color=BLUE, linewidth=2)
