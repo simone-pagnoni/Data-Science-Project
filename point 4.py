@@ -60,6 +60,7 @@ features = pd.read_csv(BASE_DIR / "feature_dictionary.csv")
 NUMERIC = features.loc[features["kind"] == "num", "feature"].tolist()
 CATEGORICAL = features.loc[features["kind"] == "cat", "feature"].tolist()
 FEATURES = NUMERIC + CATEGORICAL        # ONLY these columns enter the models (no leakage)
+assert len(FEATURES) == len(features), "some feature has an unknown kind"   # check
 for column in CATEGORICAL:              # one order has no payment: its payment type becomes "missing"
     data[column] = data[column].fillna("missing")
 print(f"orders: {len(data)} | features: {len(FEATURES)}")
