@@ -44,7 +44,7 @@ CAPACITY = 0.10                 # as in point 4: every day we can check 10% of t
 
 BLUE, ORANGE, GREY, GREEN = "#257de0", "#f47230", "#9c9c9c", "#2f9e6e"
 MODEL_COLORS = {"logistic regression": BLUE, "gradient boosting": ORANGE}
-MODELS = list(MODEL_COLORS)     # the best model of point 4 and the one required by the assignment
+MODELS = list(MODEL_COLORS)     # operational model (point 6) and the boosting model required by the assignment
 plt.rcParams.update({"axes.spines.top": False, "axes.spines.right": False, "axes.grid": True,
                      "grid.color": "#e7e7e7", "axes.axisbelow": True, "font.size": 9,
                      "axes.titlesize": 11, "axes.titleweight": "bold", "axes.titlelocation": "left"})
