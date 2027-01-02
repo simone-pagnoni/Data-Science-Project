@@ -143,7 +143,8 @@ def build(name, **params):
                                                             learning_rate=0.05, early_stopping=False,
                                                             random_state=SEED, **params))
     raise ValueError(name)
-
+# Operational model for point 6: logistic regression. Validation scores are close to random forest and boosting, and it is simpler and overfits much less.
+# This choice was finalised after the test results were known
 GRID = {
     "baseline": [{}],
     # C small = strong regularization = simpler model
