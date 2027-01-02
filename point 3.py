@@ -241,8 +241,6 @@ count_before_state, sum_before_state = past_events_summary(
     event_table("late_known_at", "y_late", "customer_state", population), "customer_state")
 count_last_30d_state = count_now_state - count_before_state
 sum_last_30d_state = sum_now_state - sum_before_state
-population["state_late_rate_30d"] = ((sum_last_30d_state + PRIOR_WEIGHT * population["recent_late_rate_30d"].fillna(0))
-                                     / (count_last_30d_state + PRIOR_WEIGHT))
 
 # ---------- 3.7 FEATURE LIST ----------
 # (name, kind, group, meaning): the features the model uses, computed or taken from order_level_enriched.csv
@@ -285,7 +283,6 @@ FEATURES = [
     ("seller_mean_handling_days", "num", "seller history", "mean approval-to-carrier days before t"),
     ("seller_backlog", "num", "seller history", "open orders of the seller at t"),
     ("recent_late_rate_30d", "num", "platform state", "late rate of outcomes known in the last 30 days"),
-    ("state_late_rate_30d", "num", "platform state", "same, for the customer state (smoothed)"),
     ("orders_last_7d", "num", "platform state", "orders approved in the previous 7 days"),
 ]
 feature_dictionary_table = pd.DataFrame(FEATURES, columns=["feature", "kind", "group", "meaning"])
