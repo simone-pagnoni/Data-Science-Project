@@ -198,9 +198,9 @@ print("\n[top 15 categories by items sold]")
 print(top_categories.round(2).to_string())
 
 fig, ax = plt.subplots(figsize=(9, 5.5))
-# revenue of the 15 categories with the most items sold, in thousand BRL
+# revenue of the 15 categories in thousand BRL
 ax.barh(top_categories.index, top_categories["revenue"] / 1000, color=BLUE, height=0.7)
-ax.set(title="Revenue, top 15 categories by items sold", xlabel="thousand BRL")
+ax.set(title="Revenue, top 15 categories", xlabel="thousand BRL")
 ax.invert_yaxis()
 plt.tight_layout()
 save_fig("04_product_categories.png")
