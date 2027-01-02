@@ -12,12 +12,12 @@
 # run time: about 10-15 minutes
 # ======================================================================
 # Course material used here (professor's repository):
-#   training / validation / test, model selection -> slides "Intro Machine Learning" 30-36, notebook sonar-tree
-#   split by date                                 -> notebooks timeseries_forecasting, TreeRegression-Timeseries
-#   missing values, scaling, one-hot encoding     -> slides "Intro Machine Learning" 46-50, notebook logistic_reg3
-#   logistic regression                           -> slides "Linear Models" 12-15
-#   random forest and gradient boosting           -> slides "Trees" 24-29
-#   confusion matrix, why accuracy is not enough  -> slides "Intro Machine Learning" 24-26
+#   training / validation / test, model selection 
+#   split by date                                 
+#   missing values, scaling, one-hot encoding     
+#   logistic regression                           
+#   random forest and gradient boosting           
+#   confusion matrix, why accuracy is not enough  
 from pathlib import Path
 
 import numpy as np
