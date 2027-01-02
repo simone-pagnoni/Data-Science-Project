@@ -16,9 +16,8 @@
 # run time: a few minutes
 # ======================================================================
 # Course material used here (professor's repository):
-#   training / validation / test, split by date  -> slides "Intro Machine Learning" 30-36, notebook timeseries_forecasting
-#   logistic regression, gradient boosting       -> slides "Linear Models" 12-15, slides "Trees" 24-29
-# New topics (not in the course, explained where they are used):
+#   training / validation / test, split by date  
+#   logistic regression, gradient boosting       
 #   target leakage (5.2), calibration and Brier score (5.3), ROC-AUC with bootstrap interval (5.4)
 import ast
 from pathlib import Path
